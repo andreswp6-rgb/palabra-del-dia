@@ -4,9 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Palabra del día">
-  <meta name="theme-color" content="#f5f1ea">
+  <meta name="theme-color" content="#121212">
   <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-icon" href="icon.png">
   <title>Palabra del día</title>
@@ -17,13 +17,20 @@
     <header>
       <p class="fecha" id="fecha"></p>
       <h1>Palabras del día</h1>
-      <p class="subtitulo">Úsalas hoy en una conversación.</p>
+      <p class="subtitulo">Vocabulario para hablar en el trabajo.</p>
     </header>
 
-    <section id="lista" class="lista" aria-live="polite"></section>
+    <nav class="tabs" aria-label="Vistas">
+      <button class="activo" data-vista="hoy">Hoy</button>
+      <button data-vista="historial">Historial</button>
+    </nav>
+
+    <p class="resumen" id="resumen"></p>
+
+    <section id="contenido" class="lista" aria-live="polite"></section>
 
     <footer>
-      <p>Una palabra nueva cada día para hablar con más precisión.</p>
+      <p>Marca como entendida cada palabra cuando la domines.</p>
     </footer>
   </main>
 
