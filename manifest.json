@@ -1,0 +1,12 @@
+{
+  "name": "Palabra del día",
+  "short_name": "Palabras",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f5f1ea",
+  "theme_color": "#f5f1ea",
+  "lang": "es",
+  "icons": [
+    { "src": "icon.png", "sizes": "180x180", "type": "image/png" }
+  ]
+}
