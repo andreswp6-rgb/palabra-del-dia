@@ -3,8 +3,8 @@
   "short_name": "Palabras",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#121212",
-  "theme_color": "#121212",
+  "background_color": "#1d2135",
+  "theme_color": "#1d2135",
   "lang": "es",
   "icons": [
     { "src": "icon.png", "sizes": "180x180", "type": "image/png" }

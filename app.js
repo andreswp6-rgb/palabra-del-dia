@@ -171,3 +171,33 @@ render();
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible") render();
 });
+
+// Actualizaciones: el service worker busca cambios al abrir la app, al volver
+// a ella y cada 5 minutos. Si hay una versión nueva, aparece el aviso.
+function registrarActualizaciones() {
+  if (!("serviceWorker" in navigator)) return;
+
+  const yaHabiaVersion = !!navigator.serviceWorker.controller;
+  let avisoMostrado = false;
+
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (yaHabiaVersion && !avisoMostrado) {
+      avisoMostrado = true;
+      document.getElementById("aviso").hidden = false;
+    }
+  });
+
+  document.getElementById("btn-actualizar").addEventListener("click", () => {
+    window.location.reload();
+  });
+
+  navigator.serviceWorker.register("sw.js").then((registro) => {
+    const buscar = () => registro.update().catch(() => {});
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") buscar();
+    });
+    setInterval(buscar, 5 * 60 * 1000);
+  });
+}
+
+registrarActualizaciones();

@@ -5,27 +5,32 @@
 }
 
 :root {
-  --fondo: #121212;
-  --tarjeta: #1e1e1e;
-  --texto: #f2ede6;
-  --suave: #a39a90;
-  --acento: #e08a5c;
-  --borde: #2e2e2e;
+  --texto: #f4f0ea;
+  --suave: #b9b4c9;
+  --acento: #f2b07a;
+  --tarjeta: rgba(255, 255, 255, 0.07);
+  --tarjeta-fuerte: rgba(255, 255, 255, 0.16);
+  --borde: rgba(255, 255, 255, 0.12);
 }
 
 body {
   font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
-  background: var(--fondo);
   color: var(--texto);
   min-height: 100vh;
   min-height: 100dvh;
+  background-color: #1d2135;
+  background-image:
+    radial-gradient(900px 520px at 10% -10%, rgba(92, 116, 179, 0.45), transparent 60%),
+    radial-gradient(700px 480px at 110% 105%, rgba(140, 84, 130, 0.40), transparent 60%),
+    linear-gradient(170deg, #262d45 0%, #1d2135 55%, #211c30 100%);
+  background-attachment: fixed;
   -webkit-font-smoothing: antialiased;
 }
 
 .app {
   max-width: 480px;
   margin: 0 auto;
-  padding: calc(env(safe-area-inset-top) + 32px) 20px calc(env(safe-area-inset-bottom) + 32px);
+  padding: calc(env(safe-area-inset-top) + 32px) 20px calc(env(safe-area-inset-bottom) + 96px);
 }
 
 header {
@@ -56,9 +61,11 @@ h1 {
   gap: 4px;
   background: var(--tarjeta);
   border: 1px solid var(--borde);
-  border-radius: 12px;
+  border-radius: 14px;
   padding: 4px;
   margin-bottom: 14px;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
 }
 
 .tabs button {
@@ -69,12 +76,12 @@ h1 {
   font: inherit;
   font-size: 15px;
   padding: 10px;
-  border-radius: 9px;
+  border-radius: 10px;
   cursor: pointer;
 }
 
 .tabs button.activo {
-  background: var(--borde);
+  background: var(--tarjeta-fuerte);
   color: var(--texto);
   font-weight: 600;
 }
@@ -111,8 +118,11 @@ h1 {
 .tarjeta {
   background: var(--tarjeta);
   border: 1px solid var(--borde);
-  border-radius: 18px;
+  border-radius: 20px;
   padding: 20px;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
 }
 
 .cabecera-tarjeta {
@@ -161,7 +171,7 @@ h1 {
 }
 
 .tarjeta.hecha {
-  border-color: #2f3d2f;
+  border-color: rgba(160, 220, 170, 0.4);
 }
 
 .tarjeta.hecha .palabra,
@@ -181,4 +191,39 @@ footer {
   text-align: center;
   font-size: 13px;
   color: var(--suave);
+}
+
+.aviso {
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  bottom: calc(env(safe-area-inset-bottom) + 16px);
+  max-width: 448px;
+  margin: 0 auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  background: var(--acento);
+  color: #1d2135;
+  border-radius: 16px;
+  padding: 12px 14px;
+  font-size: 15px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+}
+
+.aviso[hidden] {
+  display: none;
+}
+
+.aviso button {
+  border: none;
+  background: #1d2135;
+  color: #f4f0ea;
+  font: inherit;
+  font-weight: 600;
+  padding: 8px 14px;
+  border-radius: 10px;
+  cursor: pointer;
+  white-space: nowrap;
 }
