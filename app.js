@@ -1,8 +1,9 @@
 // Día 1 = el día en que se abrió la app por primera vez en este dispositivo.
 // Cada día nuevo se muestran 2 palabras más; el historial incluye los días anteriores.
 const PALABRAS_POR_DIA = 3;
-const CLAVE_INICIO = "pd_inicio";
-const CLAVE_ENTENDIDAS = "pd_entendidas";
+// Claves nuevas: al cambiarlas, la app empieza de nuevo en el día 1 y sin marcas.
+const CLAVE_INICIO = "pd_inicio_v2";
+const CLAVE_ENTENDIDAS = "pd_entendidas_v2";
 
 function dosDigitos(n) {
   return String(n).padStart(2, "0");
