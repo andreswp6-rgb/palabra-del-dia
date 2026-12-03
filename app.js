@@ -1,6 +1,6 @@
 // Día 1 = el día en que se abrió la app por primera vez en este dispositivo.
 // Cada día nuevo se muestran 2 palabras más; el historial incluye los días anteriores.
-const PALABRAS_POR_DIA = 2;
+const PALABRAS_POR_DIA = 3;
 const CLAVE_INICIO = "pd_inicio";
 const CLAVE_ENTENDIDAS = "pd_entendidas";
 
@@ -66,11 +66,12 @@ function escapar(texto) {
   return div.innerHTML;
 }
 
-function tarjetaHTML(p, entendidas) {
+function tarjetaHTML(p, entendidas, compacta = false) {
   const hecha = !!entendidas[p.palabra];
   const palabra = escapar(p.palabra);
+  const ejemplo = compacta ? "" : `<p class="ejemplo">“${escapar(p.ejemplo)}”</p>`;
   return `
-    <article class="tarjeta ${hecha ? "hecha" : ""}">
+    <article class="tarjeta ${hecha ? "hecha" : ""} ${compacta ? "compacta" : ""}">
       <div class="cabecera-tarjeta">
         <h2 class="palabra">${palabra}</h2>
         <label class="check">
@@ -79,7 +80,7 @@ function tarjetaHTML(p, entendidas) {
         </label>
       </div>
       <p class="significado">${escapar(p.significado)}</p>
-      <p class="ejemplo">“${escapar(p.ejemplo)}”</p>
+      ${ejemplo}
     </article>`;
 }
 
@@ -126,7 +127,7 @@ function renderHistorial() {
     html += `
       <section class="dia">
         <h2 class="titulo-dia">${escapar(titulo)}</h2>
-        ${palabrasDelDia(d).map((p) => tarjetaHTML(p, entendidas)).join("")}
+        ${palabrasDelDia(d).map((p) => tarjetaHTML(p, entendidas, true)).join("")}
       </section>`;
   }
   document.getElementById("contenido").innerHTML = html;

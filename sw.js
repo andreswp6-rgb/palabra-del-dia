@@ -1,7 +1,7 @@
 // Service worker: guarda una copia para abrir sin conexión, pero pide siempre
 // la versión más nueva a internet. Cada vez que cambies la versión aquí, el
 // navegador instalado en el teléfono detecta la actualización.
-const VERSION = "v5";
+const VERSION = "v6";
 const CACHE = `palabra-del-dia-${VERSION}`;
 const ARCHIVOS = [
   "./",
