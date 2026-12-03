@@ -260,3 +260,9 @@ footer {
   cursor: pointer;
   white-space: nowrap;
 }
+
+.version {
+  margin-top: 8px;
+  font-size: 12px;
+  opacity: 0.6;
+}

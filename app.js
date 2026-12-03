@@ -2,6 +2,7 @@
 // Cada día nuevo se muestran 2 palabras más; el historial incluye los días anteriores.
 const PALABRAS_POR_DIA = 3;
 // Claves nuevas: al cambiarlas, la app empieza de nuevo en el día 1 y sin marcas.
+const VERSION_APP = "v8"; // Debe coincidir con VERSION en sw.js.
 const CLAVE_INICIO = "pd_inicio_v2";
 const CLAVE_ENTENDIDAS = "pd_entendidas_v2";
 
@@ -167,6 +168,7 @@ document.getElementById("contenido").addEventListener("change", (e) => {
   render();
 });
 
+document.getElementById("version").textContent = `Versión ${VERSION_APP}`;
 render();
 
 // Si la app queda abierta de un día para otro, se actualiza al volver a verla.
