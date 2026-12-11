@@ -256,6 +256,53 @@ h1 {
 /* ---------- Flashcards ---------- */
 .flash {
   perspective: 1000px;
+  touch-action: pan-y;
+}
+
+.contador {
+  text-align: center;
+  font-size: 13px;
+  color: var(--suave);
+  margin-bottom: 10px;
+}
+
+.gesto {
+  text-align: center;
+  font-size: 12px;
+  color: var(--suave);
+  opacity: 0.7;
+  margin-top: 2px;
+}
+
+/* Entrada de la siguiente tarjeta: desde la izquierda (siguiente) o desde la derecha (anterior). */
+.entra-desde-izquierda {
+  animation: entrarIzquierda 0.45s var(--ease) both;
+}
+
+.entra-desde-derecha {
+  animation: entrarDerecha 0.45s var(--ease) both;
+}
+
+@keyframes entrarIzquierda {
+  from {
+    opacity: 0;
+    transform: translateX(-40px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes entrarDerecha {
+  from {
+    opacity: 0;
+    transform: translateX(40px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 .flash-inner {

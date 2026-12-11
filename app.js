@@ -1,5 +1,5 @@
 // Versión de la app. Debe coincidir con VERSION en sw.js.
-const VERSION_APP = "v9";
+const VERSION_APP = "v10";
 const PALABRAS_POR_DIA = 3;
 
 // Claves de almacenamiento. Si cambian, la app empieza de cero.
@@ -12,6 +12,7 @@ const CLAVES = {
 
 let vista = "hoy";
 let editandoId = null;
+let indiceFlash = 0;
 
 // ---------- Utilidades ----------
 function escapeHTML(texto) {
@@ -243,10 +244,9 @@ function renderHistorial() {
 }
 
 // ---------- Flashcards: vista ----------
-function flashcardHTML(f) {
-  const id = escapeHTML(f.id);
+function flashcardHTML(f, anim = "") {
   return `
-    <article class="flash" data-id="${id}">
+    <article class="flash${anim}" data-id="${escapeHTML(f.id)}">
       <div class="flash-inner" data-accion="voltear">
         <div class="cara frente">
           <span class="flash-palabra">${escapeHTML(f.palabra)}</span>
@@ -255,10 +255,6 @@ function flashcardHTML(f) {
         <div class="cara dorso">
           <span class="flash-significado">${escapeHTML(f.significado)}</span>
         </div>
-      </div>
-      <div class="acciones">
-        <button type="button" class="btn" data-accion="editar" data-id="${id}">Editar</button>
-        <button type="button" class="btn peligro" data-accion="quitar" data-id="${id}">Quitar</button>
       </div>
     </article>`;
 }
@@ -280,21 +276,53 @@ function formularioHTML(f) {
     </article>`;
 }
 
-function renderFlashcards() {
-  const flashcards = leerFlashcards();
+// Muestra una flashcard a la vez. "direccion" indica desde qué lado entra la tarjeta.
+function renderFlashcards(direccion) {
+  const orden = [...leerFlashcards()].reverse(); // las más recientes primero
   setText("fecha", "");
-  setText("resumen", flashcards.length ? `${flashcards.length} en tu lista` : "");
-
+  setText("resumen", "");
   const contenido = document.getElementById("contenido");
-  if (!flashcards.length) {
+
+  if (!orden.length) {
+    indiceFlash = 0;
     contenido.innerHTML = `<p class="vacio">Todavía no tienes flashcards. Pulsa "Flashcard" en una palabra para guardarla.</p>`;
     return;
   }
-  // Las más recientes primero.
-  contenido.innerHTML = [...flashcards]
-    .reverse()
-    .map((f) => (f.id === editandoId ? formularioHTML(f) : flashcardHTML(f)))
-    .join("");
+
+  indiceFlash = Math.min(Math.max(indiceFlash, 0), orden.length - 1);
+  const f = orden[indiceFlash];
+  const contador = `<p class="contador">${indiceFlash + 1} / ${orden.length}</p>`;
+
+  if (f.id === editandoId) {
+    contenido.innerHTML = contador + formularioHTML(f);
+    return;
+  }
+
+  const entendidas = leer(CLAVES.entendidas, {});
+  const marcada = !!entendidas[f.origen];
+  const anim = direccion ? ` entra-desde-${direccion}` : "";
+  const id = escapeHTML(f.id);
+  contenido.innerHTML = `
+    ${contador}
+    ${flashcardHTML(f, anim)}
+    <div class="acciones">
+      <button type="button" class="btn${marcada ? " activo-verde" : ""}" data-accion="entendida" data-palabra="${escapeHTML(f.origen)}">${marcada ? "✓ Entendida" : "No entendida"}</button>
+    </div>
+    <div class="acciones">
+      <button type="button" class="btn" data-accion="editar" data-id="${id}">Editar</button>
+      <button type="button" class="btn peligro" data-accion="quitar" data-id="${id}">Quitar</button>
+    </div>
+    <p class="gesto">Desliza a la derecha para la siguiente y a la izquierda para la anterior.</p>`;
+}
+
+// paso > 0: siguiente (deslizar a la derecha). paso < 0: anterior (deslizar a la izquierda).
+function moverFlash(paso) {
+  const total = leerFlashcards().length;
+  const nuevo = Math.min(Math.max(indiceFlash + paso, 0), total - 1);
+  if (nuevo === indiceFlash) return;
+  indiceFlash = nuevo;
+  editandoId = null;
+  renderFlashcards(paso > 0 ? "izquierda" : "derecha");
 }
 
 function guardarEdicion(id) {
@@ -408,6 +436,31 @@ document.getElementById("contenido").addEventListener("click", (e) => {
 });
 
 document.getElementById("btn-empezar").addEventListener("click", cerrarBienvenida);
+
+// Deslizar en Flashcards: derecha = siguiente, izquierda = anterior.
+let toqueX = null;
+let toqueY = null;
+document.getElementById("contenido").addEventListener(
+  "touchstart",
+  (e) => {
+    toqueX = e.touches[0].clientX;
+    toqueY = e.touches[0].clientY;
+  },
+  { passive: true }
+);
+document.getElementById("contenido").addEventListener(
+  "touchend",
+  (e) => {
+    if (vista !== "flashcards" || editandoId || toqueX === null) return;
+    const dx = e.changedTouches[0].clientX - toqueX;
+    const dy = e.changedTouches[0].clientY - toqueY;
+    toqueX = null;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+      moverFlash(dx > 0 ? 1 : -1);
+    }
+  },
+  { passive: true }
+);
 
 // Si la app vuelve a primer plano, se actualiza; también busca nuevas versiones.
 document.addEventListener("visibilitychange", () => {
