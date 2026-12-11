@@ -1,41 +1,83 @@
-// Día 1 = el día en que se abrió la app por primera vez en este dispositivo.
-// Cada día nuevo se muestran 2 palabras más; el historial incluye los días anteriores.
+// Versión de la app. Debe coincidir con VERSION en sw.js.
+const VERSION_APP = "v9";
 const PALABRAS_POR_DIA = 3;
-// Claves nuevas: al cambiarlas, la app empieza de nuevo en el día 1 y sin marcas.
-const VERSION_APP = "v8"; // Debe coincidir con VERSION en sw.js.
-const CLAVE_INICIO = "pd_inicio_v2";
-const CLAVE_ENTENDIDAS = "pd_entendidas_v2";
 
+// Claves de almacenamiento. Si cambian, la app empieza de cero.
+const CLAVES = {
+  inicio: "pd_inicio_v2",
+  entendidas: "pd_entendidas_v2",
+  flashcards: "pd_flashcards_v1",
+  ultimoDia: "pd_ultimo_dia_v1"
+};
+
+let vista = "hoy";
+let editandoId = null;
+
+// ---------- Utilidades ----------
+function escapeHTML(texto) {
+  return String(texto)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function setText(id, texto) {
+  document.getElementById(id).textContent = texto;
+}
+
+function leer(clave, porDefecto) {
+  try {
+    const valor = localStorage.getItem(clave);
+    return valor === null ? porDefecto : JSON.parse(valor);
+  } catch (e) {
+    return porDefecto;
+  }
+}
+
+function guardar(clave, valor) {
+  localStorage.setItem(clave, JSON.stringify(valor));
+}
+
+function mezclar(lista) {
+  const copia = [...lista];
+  for (let i = copia.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copia[i], copia[j]] = [copia[j], copia[i]];
+  }
+  return copia;
+}
+
+// ---------- Fechas y días ----------
 function dosDigitos(n) {
   return String(n).padStart(2, "0");
 }
 
-// Fecha local como "AAAA-MM-DD".
 function fechaISO(d) {
   return `${d.getFullYear()}-${dosDigitos(d.getMonth() + 1)}-${dosDigitos(d.getDate())}`;
 }
 
-// Convierte "AAAA-MM-DD" a milisegundos UTC (así no afectan los cambios de horario).
 function aMilisegundosUTC(iso) {
   const [y, m, d] = iso.split("-").map(Number);
   return Date.UTC(y, m - 1, d);
 }
 
 function fechaInicio() {
-  let inicio = localStorage.getItem(CLAVE_INICIO);
+  let inicio = localStorage.getItem(CLAVES.inicio);
   if (!inicio) {
     inicio = fechaISO(new Date());
-    localStorage.setItem(CLAVE_INICIO, inicio);
+    localStorage.setItem(CLAVES.inicio, inicio);
   }
   return inicio;
 }
 
+// Día 1 = el día en que se abrió la app por primera vez.
 function numeroDeDia(fecha) {
   const dias = (aMilisegundosUTC(fechaISO(fecha)) - aMilisegundosUTC(fechaInicio())) / 86400000;
   return Math.floor(dias) + 1;
 }
 
-// Fecha (UTC) que corresponde al día n.
 function fechaDelDia(n) {
   return new Date(aMilisegundosUTC(fechaInicio()) + (n - 1) * 86400000);
 }
@@ -50,39 +92,104 @@ function palabrasDelDia(n) {
   return lista;
 }
 
-function leerEntendidas() {
-  try {
-    return JSON.parse(localStorage.getItem(CLAVE_ENTENDIDAS)) || {};
-  } catch (e) {
-    return {};
+// ---------- Entendidas ----------
+function alternarEntendida(palabra) {
+  const entendidas = leer(CLAVES.entendidas, {});
+  if (entendidas[palabra]) {
+    delete entendidas[palabra];
+  } else {
+    entendidas[palabra] = true;
   }
+  guardar(CLAVES.entendidas, entendidas);
 }
 
-function guardarEntendidas(datos) {
-  localStorage.setItem(CLAVE_ENTENDIDAS, JSON.stringify(datos));
+// ---------- Flashcards ----------
+function leerFlashcards() {
+  return leer(CLAVES.flashcards, []);
 }
 
-function escapar(texto) {
-  const div = document.createElement("div");
-  div.textContent = texto;
-  return div.innerHTML;
+// "origen" es la palabra original de la lista; así sabemos si una palabra ya está guardada.
+function estaEnFlashcards(palabra, flashcards) {
+  return flashcards.some((f) => f.origen === palabra);
 }
 
-function tarjetaHTML(p, entendidas, compacta = false) {
+function crearFlashcard(p, automatica) {
+  return {
+    id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
+    origen: p.palabra,
+    palabra: p.palabra,
+    significado: p.significado,
+    automatica
+  };
+}
+
+function alternarFlashcard(palabra) {
+  const flashcards = leerFlashcards();
+  const indice = flashcards.findIndex((f) => f.origen === palabra);
+  if (indice >= 0) {
+    flashcards.splice(indice, 1);
+  } else {
+    const p = PALABRAS.find((x) => x.palabra === palabra);
+    if (p) flashcards.push(crearFlashcard(p, false));
+  }
+  guardar(CLAVES.flashcards, flashcards);
+}
+
+function quitarFlashcard(id) {
+  guardar(CLAVES.flashcards, leerFlashcards().filter((f) => f.id !== id));
+}
+
+function actualizarFlashcard(id, palabra, significado) {
+  const flashcards = leerFlashcards().map((f) =>
+    f.id === id ? { ...f, palabra, significado } : f
+  );
+  guardar(CLAVES.flashcards, flashcards);
+}
+
+// Añade a flashcards las palabras de los días en que no se abrió la app.
+// Devuelve cuántas palabras nuevas se han añadido.
+function anadirDiasPerdidos(desde, hasta) {
+  const flashcards = leerFlashcards();
+  let anadidas = 0;
+  for (let d = desde; d <= hasta; d++) {
+    palabrasDelDia(d).forEach((p) => {
+      if (!estaEnFlashcards(p.palabra, flashcards)) {
+        flashcards.push(crearFlashcard(p, true));
+        anadidas++;
+      }
+    });
+  }
+  guardar(CLAVES.flashcards, flashcards);
+  return anadidas;
+}
+
+// Se ejecuta al abrir la app: detecta los días sin abrir y actualiza el último día visto.
+function registrarVisita() {
+  const hoy = numeroDeDia(new Date());
+  const ultimo = leer(CLAVES.ultimoDia, null);
+  let anadidas = 0;
+  if (typeof ultimo === "number" && ultimo < hoy - 1) {
+    anadidas = anadirDiasPerdidos(Math.max(1, ultimo + 1), hoy - 1);
+  }
+  guardar(CLAVES.ultimoDia, typeof ultimo === "number" ? Math.max(ultimo, hoy) : hoy);
+  return anadidas;
+}
+
+// ---------- Renderizado de tarjetas ----------
+function tarjetaHTML(p, entendidas, flashcards, compacta) {
   const hecha = !!entendidas[p.palabra];
-  const palabra = escapar(p.palabra);
-  const ejemplo = compacta ? "" : `<p class="ejemplo">“${escapar(p.ejemplo)}”</p>`;
+  const enFlash = estaEnFlashcards(p.palabra, flashcards);
+  const palabra = escapeHTML(p.palabra);
+  const ejemplo = compacta ? "" : `<p class="ejemplo">“${escapeHTML(p.ejemplo)}”</p>`;
   return `
-    <article class="tarjeta ${hecha ? "hecha" : ""} ${compacta ? "compacta" : ""}">
-      <div class="cabecera-tarjeta">
-        <h2 class="palabra">${palabra}</h2>
-        <label class="check">
-          <input type="checkbox" data-palabra="${palabra}" ${hecha ? "checked" : ""}>
-          <span>Entendida</span>
-        </label>
-      </div>
-      <p class="significado">${escapar(p.significado)}</p>
+    <article class="tarjeta${hecha ? " hecha" : ""}${compacta ? " compacta" : ""}">
+      <h2 class="palabra">${palabra}</h2>
+      <p class="significado">${escapeHTML(p.significado)}</p>
       ${ejemplo}
+      <div class="acciones">
+        <button type="button" class="btn${hecha ? " activo-verde" : ""}" data-accion="entendida" data-palabra="${palabra}">${hecha ? "✓ " : ""}Entendida</button>
+        <button type="button" class="btn${enFlash ? " activo-ambar" : ""}" data-accion="flashcard" data-palabra="${palabra}">${enFlash ? "★ " : ""}Flashcard</button>
+      </div>
     </article>`;
 }
 
@@ -90,33 +197,33 @@ function renderHoy() {
   const hoy = new Date();
   const n = numeroDeDia(hoy);
   const fecha = hoy.toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long" });
-  document.getElementById("fecha").textContent = `Día ${n} · ${fecha}`;
-  document.getElementById("resumen").textContent = "";
+  setText("fecha", `Día ${n} · ${fecha}`);
+  setText("resumen", "");
 
   const contenido = document.getElementById("contenido");
   if (n < 1) {
     contenido.innerHTML = `<p class="vacio">Todavía no hay palabras para hoy.</p>`;
     return;
   }
-  const entendidas = leerEntendidas();
-  contenido.innerHTML = palabrasDelDia(n).map((p) => tarjetaHTML(p, entendidas)).join("");
+  const entendidas = leer(CLAVES.entendidas, {});
+  const flashcards = leerFlashcards();
+  contenido.innerHTML = palabrasDelDia(n).map((p) => tarjetaHTML(p, entendidas, flashcards, false)).join("");
 }
 
 function renderHistorial() {
   const hoy = numeroDeDia(new Date());
-  const entendidas = leerEntendidas();
-  document.getElementById("fecha").textContent = "";
+  const entendidas = leer(CLAVES.entendidas, {});
+  const flashcards = leerFlashcards();
+  setText("fecha", "");
 
-  // Palabras distintas vistas hasta hoy (las de hoy incluidas).
+  // Palabras distintas vistas hasta hoy.
   const vistas = new Set();
   for (let d = 1; d <= hoy; d++) {
     palabrasDelDia(d).forEach((p) => vistas.add(p.palabra));
   }
   const cuantasEntendidas = [...vistas].filter((w) => entendidas[w]).length;
-  document.getElementById("resumen").textContent =
-    `${cuantasEntendidas} de ${vistas.size} palabras entendidas`;
+  setText("resumen", `${cuantasEntendidas} de ${vistas.size} palabras entendidas`);
 
-  // Días de más reciente a más antiguo, desde el día actual hasta el día 1.
   let html = "";
   for (let d = hoy; d >= 1; d--) {
     const etiqueta = fechaDelDia(d).toLocaleDateString("es-ES", {
@@ -128,56 +235,187 @@ function renderHistorial() {
     const titulo = d === hoy ? `Hoy · Día ${d}` : `Día ${d} · ${etiqueta}`;
     html += `
       <section class="dia">
-        <h2 class="titulo-dia">${escapar(titulo)}</h2>
-        ${palabrasDelDia(d).map((p) => tarjetaHTML(p, entendidas, true)).join("")}
+        <h2 class="titulo-dia">${escapeHTML(titulo)}</h2>
+        ${palabrasDelDia(d).map((p) => tarjetaHTML(p, entendidas, flashcards, true)).join("")}
       </section>`;
   }
   document.getElementById("contenido").innerHTML = html;
 }
 
-let vistaActual = "hoy";
+// ---------- Flashcards: vista ----------
+function flashcardHTML(f) {
+  const id = escapeHTML(f.id);
+  return `
+    <article class="flash" data-id="${id}">
+      <div class="flash-inner" data-accion="voltear">
+        <div class="cara frente">
+          <span class="flash-palabra">${escapeHTML(f.palabra)}</span>
+          <span class="pista">Toca para ver el significado</span>
+        </div>
+        <div class="cara dorso">
+          <span class="flash-significado">${escapeHTML(f.significado)}</span>
+        </div>
+      </div>
+      <div class="acciones">
+        <button type="button" class="btn" data-accion="editar" data-id="${id}">Editar</button>
+        <button type="button" class="btn peligro" data-accion="quitar" data-id="${id}">Quitar</button>
+      </div>
+    </article>`;
+}
+
+function formularioHTML(f) {
+  const id = escapeHTML(f.id);
+  return `
+    <article class="flash editando" data-id="${id}">
+      <label class="campo">Palabra
+        <input id="ed-palabra" type="text" value="${escapeHTML(f.palabra)}">
+      </label>
+      <label class="campo">Significado
+        <textarea id="ed-significado" rows="3">${escapeHTML(f.significado)}</textarea>
+      </label>
+      <div class="acciones">
+        <button type="button" class="btn activo-verde" data-accion="guardar-edicion" data-id="${id}">Guardar</button>
+        <button type="button" class="btn" data-accion="cancelar">Cancelar</button>
+      </div>
+    </article>`;
+}
+
+function renderFlashcards() {
+  const flashcards = leerFlashcards();
+  setText("fecha", "");
+  setText("resumen", flashcards.length ? `${flashcards.length} en tu lista` : "");
+
+  const contenido = document.getElementById("contenido");
+  if (!flashcards.length) {
+    contenido.innerHTML = `<p class="vacio">Todavía no tienes flashcards. Pulsa "Flashcard" en una palabra para guardarla.</p>`;
+    return;
+  }
+  // Las más recientes primero.
+  contenido.innerHTML = [...flashcards]
+    .reverse()
+    .map((f) => (f.id === editandoId ? formularioHTML(f) : flashcardHTML(f)))
+    .join("");
+}
+
+function guardarEdicion(id) {
+  const palabra = document.getElementById("ed-palabra").value.trim();
+  const significado = document.getElementById("ed-significado").value.trim();
+  if (!palabra || !significado) {
+    alert("Escribe la palabra y su significado.");
+    return;
+  }
+  actualizarFlashcard(id, palabra, significado);
+  editandoId = null;
+  renderFlashcards();
+}
 
 function render() {
-  if (vistaActual === "hoy") {
+  if (vista === "hoy") {
     renderHoy();
-  } else {
+  } else if (vista === "historial") {
     renderHistorial();
+  } else {
+    renderFlashcards();
   }
 }
 
+// ---------- Bienvenida al abrir la app ----------
+function mostrarBienvenida(anadidas) {
+  const flashcards = leerFlashcards();
+  let items;
+  let titulo;
+  let texto;
+
+  if (flashcards.length) {
+    items = mezclar(flashcards).slice(0, 3);
+    titulo = "Repasemos";
+    texto = "Estas flashcards te ayudan a recordar hoy:";
+  } else {
+    items = palabrasDelDia(numeroDeDia(new Date()));
+    titulo = "Bienvenida";
+    texto = "Estas son las palabras de hoy:";
+  }
+  if (anadidas > 0) {
+    texto += ` He añadido ${anadidas} palabras de los días que no abriste la app.`;
+  }
+
+  setText("bienvenida-titulo", titulo);
+  setText("bienvenida-texto", texto);
+  document.getElementById("bienvenida-cuerpo").innerHTML = items
+    .map(
+      (f, i) => `
+      <div class="mini" style="animation-delay:${250 + i * 150}ms">
+        <strong>${escapeHTML(f.palabra)}</strong>
+        <span>${escapeHTML(f.significado)}</span>
+      </div>`
+    )
+    .join("");
+
+  const overlay = document.getElementById("bienvenida");
+  overlay.hidden = false;
+  requestAnimationFrame(() => requestAnimationFrame(() => overlay.classList.add("visible")));
+}
+
+function cerrarBienvenida() {
+  const overlay = document.getElementById("bienvenida");
+  overlay.classList.remove("visible");
+  setTimeout(() => {
+    overlay.hidden = true;
+  }, 450);
+}
+
+// ---------- Eventos ----------
 document.querySelectorAll(".tabs button").forEach((boton) => {
   boton.addEventListener("click", () => {
-    vistaActual = boton.dataset.vista;
-    document.querySelectorAll(".tabs button").forEach((b) => {
-      b.classList.toggle("activo", b === boton);
-    });
+    vista = boton.dataset.vista;
+    editandoId = null;
+    document.querySelectorAll(".tabs button").forEach((b) => b.classList.toggle("activo", b === boton));
+    const contenido = document.getElementById("contenido");
+    contenido.classList.remove("entrada");
+    void contenido.offsetWidth; // reinicia la animación
+    contenido.classList.add("entrada");
     render();
   });
 });
 
-document.getElementById("contenido").addEventListener("change", (e) => {
-  if (!e.target.matches("input[type=checkbox][data-palabra]")) return;
-  const palabra = e.target.dataset.palabra;
-  const entendidas = leerEntendidas();
-  if (e.target.checked) {
-    entendidas[palabra] = true;
-  } else {
-    delete entendidas[palabra];
+document.getElementById("contenido").addEventListener("click", (e) => {
+  const control = e.target.closest("[data-accion]");
+  if (!control) return;
+  const accion = control.dataset.accion;
+
+  if (accion === "entendida") {
+    alternarEntendida(control.dataset.palabra);
+    render();
+  } else if (accion === "flashcard") {
+    alternarFlashcard(control.dataset.palabra);
+    render();
+  } else if (accion === "voltear") {
+    control.closest(".flash").classList.toggle("girada");
+  } else if (accion === "editar") {
+    editandoId = control.dataset.id;
+    renderFlashcards();
+  } else if (accion === "cancelar") {
+    editandoId = null;
+    renderFlashcards();
+  } else if (accion === "guardar-edicion") {
+    guardarEdicion(control.dataset.id);
+  } else if (accion === "quitar") {
+    if (confirm("¿Quitar esta flashcard?")) {
+      quitarFlashcard(control.dataset.id);
+      render();
+    }
   }
-  guardarEntendidas(entendidas);
-  render();
 });
 
-document.getElementById("version").textContent = `Versión ${VERSION_APP}`;
-render();
+document.getElementById("btn-empezar").addEventListener("click", cerrarBienvenida);
 
-// Si la app queda abierta de un día para otro, se actualiza al volver a verla.
+// Si la app vuelve a primer plano, se actualiza; también busca nuevas versiones.
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible") render();
 });
 
-// Actualizaciones: el service worker busca cambios al abrir la app, al volver
-// a ella y cada 5 minutos. Si hay una versión nueva, aparece el aviso.
+// ---------- Actualizaciones ----------
+// El service worker busca cambios al abrir la app, al volver a ella y cada 5 minutos.
 function registrarActualizaciones() {
   if (!("serviceWorker" in navigator)) return;
 
@@ -204,4 +442,10 @@ function registrarActualizaciones() {
   });
 }
 
+// ---------- Inicio ----------
+setText("version", `Versión ${VERSION_APP}`);
+const anadidas = registrarVisita();
+document.getElementById("contenido").classList.add("entrada");
+render();
+mostrarBienvenida(anadidas);
 registrarActualizaciones();

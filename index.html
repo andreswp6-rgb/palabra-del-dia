@@ -23,6 +23,7 @@
     <nav class="tabs" aria-label="Vistas">
       <button class="activo" data-vista="hoy">Hoy</button>
       <button data-vista="historial">Historial</button>
+      <button data-vista="flashcards">Flashcards</button>
     </nav>
 
     <p class="resumen" id="resumen"></p>
@@ -30,10 +31,20 @@
     <section id="contenido" class="lista" aria-live="polite"></section>
 
     <footer>
-      <p>Marca como entendida cada palabra cuando la domines.</p>
+      <p>Entendida: ya la domino. Flashcard: quiero repasarla.</p>
       <p class="version" id="version"></p>
     </footer>
   </main>
+
+  <div id="bienvenida" class="bienvenida" hidden>
+    <div class="bienvenida-caja">
+      <p class="bienvenida-etiqueta">Bienvenida</p>
+      <h2 id="bienvenida-titulo">Repasemos</h2>
+      <p id="bienvenida-texto" class="bienvenida-texto"></p>
+      <div id="bienvenida-cuerpo" class="bienvenida-cuerpo"></div>
+      <button id="btn-empezar" type="button" class="btn-principal">Empezar</button>
+    </div>
+  </div>
 
   <div id="aviso" class="aviso" hidden>
     <span>Hay una versión nueva de la app.</span>

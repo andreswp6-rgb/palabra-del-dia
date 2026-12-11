@@ -4,13 +4,19 @@
   padding: 0;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 :root {
   --texto: #f4f0ea;
   --suave: #b9b4c9;
   --acento: #f2b07a;
+  --verde: #9fd9ad;
   --tarjeta: rgba(255, 255, 255, 0.07);
   --tarjeta-fuerte: rgba(255, 255, 255, 0.16);
   --borde: rgba(255, 255, 255, 0.12);
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
 body {
@@ -21,7 +27,7 @@ body {
   background-color: #1d2135;
   background-image:
     radial-gradient(900px 520px at 10% -10%, rgba(92, 116, 179, 0.45), transparent 60%),
-    radial-gradient(700px 480px at 110% 105%, rgba(140, 84, 130, 0.40), transparent 60%),
+    radial-gradient(700px 480px at 110% 105%, rgba(140, 84, 130, 0.4), transparent 60%),
     linear-gradient(170deg, #262d45 0%, #1d2135 55%, #211c30 100%);
   background-attachment: fixed;
   -webkit-font-smoothing: antialiased;
@@ -56,6 +62,7 @@ h1 {
   color: var(--suave);
 }
 
+/* ---------- Pestañas ---------- */
 .tabs {
   display: flex;
   gap: 4px;
@@ -74,10 +81,11 @@ h1 {
   background: transparent;
   color: var(--suave);
   font: inherit;
-  font-size: 15px;
-  padding: 10px;
+  font-size: 14px;
+  padding: 10px 4px;
   border-radius: 10px;
   cursor: pointer;
+  transition: background 0.3s var(--ease), color 0.3s var(--ease);
 }
 
 .tabs button.activo {
@@ -94,10 +102,26 @@ h1 {
   min-height: 1em;
 }
 
+/* ---------- Contenedor y entradas ---------- */
 .lista {
   display: flex;
   flex-direction: column;
   gap: 16px;
+}
+
+.entrada {
+  animation: entrar 0.45s var(--ease) both;
+}
+
+@keyframes entrar {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 .dia {
@@ -115,6 +139,7 @@ h1 {
   margin-top: 4px;
 }
 
+/* ---------- Tarjetas de palabra ---------- */
 .tarjeta {
   background: var(--tarjeta);
   border: 1px solid var(--borde);
@@ -123,36 +148,13 @@ h1 {
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
-}
-
-.cabecera-tarjeta {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 8px;
+  transition: border-color 0.4s var(--ease), opacity 0.4s var(--ease);
 }
 
 .palabra {
   font-size: 24px;
   font-weight: 700;
-}
-
-.check {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 14px;
-  color: var(--suave);
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.check input {
-  width: 20px;
-  height: 20px;
-  accent-color: var(--acento);
-  cursor: pointer;
+  margin-bottom: 6px;
 }
 
 .significado {
@@ -171,7 +173,13 @@ h1 {
 }
 
 .tarjeta.hecha {
-  border-color: rgba(160, 220, 170, 0.4);
+  border-color: rgba(159, 217, 173, 0.45);
+}
+
+.tarjeta.hecha .palabra,
+.tarjeta.hecha .significado,
+.tarjeta.hecha .ejemplo {
+  opacity: 0.5;
 }
 
 /* Historial: tarjetas más bajas para verlo todo más rápido */
@@ -183,10 +191,7 @@ h1 {
 
 .tarjeta.compacta .palabra {
   font-size: 18px;
-}
-
-.tarjeta.compacta .cabecera-tarjeta {
-  margin-bottom: 4px;
+  margin-bottom: 2px;
 }
 
 .tarjeta.compacta .significado {
@@ -194,29 +199,145 @@ h1 {
   margin-bottom: 0;
 }
 
-.tarjeta.compacta .check {
+.tarjeta.compacta .acciones {
+  margin-top: 10px;
+}
+
+.tarjeta.compacta .btn {
+  padding: 7px 8px;
   font-size: 13px;
 }
 
-.tarjeta.compacta .check input {
-  width: 18px;
-  height: 18px;
-}
-
-.dia.compacto {
+/* ---------- Botones ---------- */
+.acciones {
+  display: flex;
   gap: 8px;
+  margin-top: 14px;
 }
 
-.tarjeta.hecha .palabra,
-.tarjeta.hecha .significado,
-.tarjeta.hecha .ejemplo {
-  opacity: 0.5;
+.btn {
+  flex: 1;
+  border: 1px solid var(--borde);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--texto);
+  font: inherit;
+  font-size: 14px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: background 0.3s var(--ease), border-color 0.3s var(--ease), transform 0.15s ease;
+}
+
+.btn:active {
+  transform: scale(0.96);
+}
+
+.btn.activo-verde {
+  background: rgba(159, 217, 173, 0.18);
+  border-color: rgba(159, 217, 173, 0.55);
+}
+
+.btn.activo-ambar {
+  background: rgba(242, 176, 122, 0.18);
+  border-color: rgba(242, 176, 122, 0.6);
+}
+
+.btn.peligro {
+  color: #ffb7a8;
 }
 
 .vacio {
   text-align: center;
   color: var(--suave);
   padding: 40px 0;
+  line-height: 1.5;
+}
+
+/* ---------- Flashcards ---------- */
+.flash {
+  perspective: 1000px;
+}
+
+.flash-inner {
+  position: relative;
+  min-height: 140px;
+  cursor: pointer;
+  transform-style: preserve-3d;
+  transition: transform 0.6s var(--ease);
+}
+
+.flash.girada .flash-inner {
+  transform: rotateY(180deg);
+}
+
+.cara {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+  padding: 18px;
+  border-radius: 20px;
+  border: 1px solid var(--borde);
+  background: var(--tarjeta-fuerte);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+}
+
+.dorso {
+  transform: rotateY(180deg);
+  background: rgba(242, 176, 122, 0.14);
+}
+
+.flash-palabra {
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.flash-significado {
+  font-size: 17px;
+  line-height: 1.4;
+}
+
+.pista {
+  font-size: 12px;
+  color: var(--suave);
+}
+
+.flash .acciones {
+  margin-top: 10px;
+}
+
+.flash.editando {
+  background: var(--tarjeta);
+  border: 1px solid var(--borde);
+  border-radius: 20px;
+  padding: 18px;
+}
+
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--suave);
+  margin-bottom: 12px;
+}
+
+.campo input,
+.campo textarea {
+  font: inherit;
+  font-size: 16px;
+  color: var(--texto);
+  background: rgba(0, 0, 0, 0.25);
+  border: 1px solid var(--borde);
+  border-radius: 10px;
+  padding: 10px 12px;
+  resize: vertical;
 }
 
 footer {
@@ -224,13 +345,134 @@ footer {
   text-align: center;
   font-size: 13px;
   color: var(--suave);
+  line-height: 1.5;
 }
 
+.version {
+  margin-top: 8px;
+  font-size: 12px;
+  opacity: 0.6;
+}
+
+/* ---------- Bienvenida ---------- */
+.bienvenida {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(12, 14, 26, 0.6);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  opacity: 0;
+  transition: opacity 0.45s ease;
+}
+
+.bienvenida.visible {
+  opacity: 1;
+}
+
+.bienvenida-caja {
+  width: 100%;
+  max-width: 420px;
+  background: linear-gradient(160deg, #2b3355, #241f38);
+  border: 1px solid var(--borde);
+  border-radius: 24px;
+  padding: 28px 22px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
+  transform: translateY(24px) scale(0.97);
+  transition: transform 0.55s var(--ease);
+}
+
+.bienvenida.visible .bienvenida-caja {
+  transform: none;
+}
+
+.bienvenida-etiqueta {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--acento);
+  margin-bottom: 6px;
+}
+
+.bienvenida h2 {
+  font-size: 26px;
+  margin-bottom: 8px;
+}
+
+.bienvenida-texto {
+  font-size: 15px;
+  color: var(--suave);
+  line-height: 1.45;
+  margin-bottom: 18px;
+}
+
+.bienvenida-cuerpo {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 22px;
+}
+
+.mini {
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid var(--borde);
+  border-radius: 14px;
+  padding: 12px 14px;
+  opacity: 0;
+  transform: translateY(10px);
+  animation: aparecer 0.55s var(--ease) forwards;
+}
+
+.mini strong {
+  display: block;
+  font-size: 17px;
+  margin-bottom: 2px;
+}
+
+.mini span {
+  font-size: 14px;
+  color: var(--suave);
+  line-height: 1.4;
+}
+
+@keyframes aparecer {
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.btn-principal {
+  width: 100%;
+  border: none;
+  background: var(--acento);
+  color: #1d2135;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  padding: 13px;
+  border-radius: 14px;
+  cursor: pointer;
+  transition: transform 0.15s ease, filter 0.3s ease;
+}
+
+.btn-principal:active {
+  transform: scale(0.98);
+  filter: brightness(0.95);
+}
+
+/* ---------- Aviso de actualización ---------- */
 .aviso {
   position: fixed;
   left: 16px;
   right: 16px;
   bottom: calc(env(safe-area-inset-bottom) + 16px);
+  z-index: 40;
   max-width: 448px;
   margin: 0 auto;
   display: flex;
@@ -245,10 +487,6 @@ footer {
   box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
 }
 
-.aviso[hidden] {
-  display: none;
-}
-
 .aviso button {
   border: none;
   background: #1d2135;
@@ -261,8 +499,11 @@ footer {
   white-space: nowrap;
 }
 
-.version {
-  margin-top: 8px;
-  font-size: 12px;
-  opacity: 0.6;
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }
